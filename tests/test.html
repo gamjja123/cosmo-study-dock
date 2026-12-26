@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Study Dock — engine tests</title>
+  <style>
+    body { font-family: system-ui, sans-serif; margin: 24px; background: #0b1220; color: #eef3fb; }
+    h1 { font-size: 20px; }
+    .ok { color: #6ee7b7; }
+    .fail { color: #ff7b7b; font-weight: 700; }
+    li { margin: 2px 0; font-size: 14px; }
+    #summary { font-size: 22px; font-weight: 800; margin: 10px 0; }
+  </style>
+</head>
+<body>
+  <h1>Study Dock — engine unit tests</h1>
+  <div id="summary">running…</div>
+  <ul id="list"></ul>
+
+  <script src="../engine.js"></script>
+  <script>
+  (function () {
+    var E = window.StudyDockEngine;
+    var NOW = new Date(2026, 11, 26, 10, 0, 0); // 2026-12-26 10:00 local
+    function iso(msOffset) { return new Date(NOW.getTime() + msOffset).toISOString(); }
+    var H = E.HOUR, D = E.DAY;
+
+    var results = [];
+    function check(name, cond, detail) { results.push({ name: name, ok: !!cond, detail: detail || '' }); }
+    function eq(name, actual, expected) { check(name, actual === expected, 'actual=' + JSON.stringify(actual) + ' expected=' + JSON.stringify(expected)); }
+    function near(name, actual, expected, tol) { check(name, Math.abs(actual - expected) <= (tol || 0.001), 'actual=' + actual + ' expected=' + expected); }
+
+    // 1. time helpers
+    eq('hoursLeft: 2 days', E.hoursLeft(iso(2 * D), NOW), 48);
+    eq('hoursLeft: overdue -1h', E.hoursLeft(iso(-H), NOW), -1);
+    eq('remainingHours: 4h at 50%', E.remainingHours({ estHours: 4, progress: 50 }), 2);
+    eq('remainingHours: progress clamped', E.remainingHours({ estHours: 4, progress: 150 }), 0);
+
+    // 2. priorityScore
+    eq('score: overdue importance 5 -> 150', E.priorityScore({ due: iso(-H), estHours: 2, importance: 5, progress: 0 }, NOW), 150);
+    eq('score: slack<=0 (1h left, 2h est) -> 100', E.priorityScore({ due: iso(1 * H), estHours: 2, importance: 5, progress: 0 }, NOW), 100);
+    eq('score: slack 8h -> 1.5x = 75', E.priorityScore({ due: iso(10 * H), estHours: 2, importance: 5, progress: 0 }, NOW), 75);
+    eq('score: slack 48h -> 1.2x = 60', E.priorityScore({ due: iso(50 * H), estHours: 2, importance: 5, progress: 0 }, NOW), 60);
+    eq('score: slack 98h -> 1.0x = 50', E.priorityScore({ due: iso(100 * H), estHours: 2, importance: 5, progress: 0 }, NOW), 50);
+    eq('score: done -> 0', E.priorityScore({ due: iso(H), estHours: 2, importance: 5, progress: 100, done: true }, NOW), 0);
+    eq('score: importance clamped to 5', E.priorityScore({ due: iso(100 * H), estHours: 2, importance: 9, progress: 0 }, NOW), 50);
+    eq('score: progress lowers remaining effort and raises urgency', E.priorityScore({ due: iso(3 * H), estHours: 2, importance: 5, progress: 100 }, NOW), 50);
+
+    // 3. latestStart
+    var ls = E.latestStart({ due: iso(10 * H), estHours: 4, progress: 0 });
+    eq('latestStart = due - remaining hours', ls.getTime(), NOW.getTime() + 6 * H);
+    var ls2 = E.latestStart({ due: iso(10 * H), estHours: 4, progress: 50 });
+    eq('latestStart uses remaining hours (50% done)', ls2.getTime(), NOW.getTime() + 8 * H);
+
+    // 4. overdue
+    check('isOverdue true', E.isOverdue({ due: iso(-H), done: false }, NOW));
+    check('isOverdue false when done', !E.isOverdue({ due: iso(-H), done: true }, NOW));
+
+    // 5. sortTasks
+    var sorted = E.sortTasks([
+      { id: 'later', due: iso(100 * H), estHours: 2, importance: 3, progress: 0, done: false },
+      { id: 'done', due: iso(-H), estHours: 2, importance: 5, progress: 100, done: true },
+      { id: 'urgent', due: iso(2 * H), estHours: 4, importance: 5, progress: 0, done: false },
+      { id: 'mid', due: iso(20 * H), estHours: 2, importance: 4, progress: 0, done: false }
+    ], NOW);
+    eq('sortTasks: first is urgent', sorted[0].id, 'urgent');
+    eq('sortTasks: last is done', sorted[3].id, 'done');
+    eq('sortTasks: done after open', sorted[1].done || sorted[2].done, false);
+
+    // 6. computeLoad
+    var tasks = [
+      { due: iso(1 * D), estHours: 4, progress: 0, done: false },
+      { due: iso(3 * D), estHours: 6, progress: 0, done: false },
+      { due: iso(6 * D), estHours: 2, progress: 0, done: false },
+      { due: iso(20 * D), estHours: 10, progress: 0, done: false }
+    ];
+    var load = E.computeLoad(tasks, NOW, 3);
+    eq('computeLoad: load only for next 7 days', load.load, 12);
+    eq('computeLoad: capacity 21', load.capacity, 21);
+    eq('computeLoad: ratio', load.ratio, 0.57);
+    eq('computeLoad: status ok', load.status, 'ok');
+    eq('computeLoad: tight at 80%+', E.computeLoad([{ due: iso(2 * D), estHours: 17, progress: 0, done: false }], NOW, 3).status, 'tight');
+    eq('computeLoad: over when > capacity', E.computeLoad([{ due: iso(2 * D), estHours: 25, progress: 0, done: false }], NOW, 3).status, 'over');
+    eq('computeLoad: overdue -> over', E.computeLoad([{ due: iso(-D), estHours: 2, progress: 0, done: false }], NOW, 3).status, 'over');
+
+    // 7. suggestToday
+    var today = E.suggestToday([
+      { id: 'overdue', due: iso(-2 * H), estHours: 1, progress: 0, done: false },
+      { id: 'soon', due: iso(5 * H), estHours: 2, progress: 0, done: false },
+      { id: 'big', due: iso(4 * D), estHours: 8, progress: 0, done: false },
+      { id: 'done', due: iso(2 * H), estHours: 2, progress: 100, done: true }
+    ], NOW, 3);
+    check('suggestToday picks overdue', today.picked.indexOf('overdue') !== -1);
+    check('suggestToday picks task due today', today.picked.indexOf('soon') !== -1);
+    check('suggestToday skips done', today.picked.indexOf('done') === -1);
+    check('suggestToday leaves oversized task for later', today.rest.indexOf('big') !== -1);
+
+    // 8. validateTask
+    eq('validateTask: valid -> no errors', E.validateTask({ title: '과제', course: '무역', due: iso(D), estHours: 2, importance: 3, progress: 0 }).length, 0);
+    check('validateTask: missing title', E.validateTask({ title: ' ', course: '무역', due: iso(D), estHours: 2, importance: 3, progress: 0 }).length > 0);
+    check('validateTask: bad due', E.validateTask({ title: '과제', course: '무역', due: 'not-a-date', estHours: 2, importance: 3, progress: 0 }).length > 0);
+    check('validateTask: est out of range', E.validateTask({ title: '과제', course: '무역', due: iso(D), estHours: 0, importance: 3, progress: 0 }).length > 0);
+    check('validateTask: importance out of range', E.validateTask({ title: '과제', course: '무역', due: iso(D), estHours: 2, importance: 6, progress: 0 }).length > 0);
+    check('validateTask: progress out of range', E.validateTask({ title: '과제', course: '무역', due: iso(D), estHours: 2, importance: 3, progress: 120 }).length > 0);
+
+    // 9. ICS export
+    var ics = E.buildIcs([
+      { id: 'a1', title: '보고서; 최종, 제출', course: '국제무역론', type: '과제', due: iso(10 * H), estHours: 4, importance: 5, progress: 0, done: false },
+      { id: 'a2', title: '이미 끝낸 일', course: '기타', type: '기타', due: iso(2 * D), estHours: 1, importance: 2, progress: 100, done: true }
+    ], NOW);
+    check('ics: header', ics.indexOf('BEGIN:VCALENDAR') === 0);
+    check('ics: one VEVENT', (ics.match(/BEGIN:VEVENT/g) || []).length === 1);
+    check('ics: event start = latest start', ics.indexOf('DTSTART:2026122616') !== -1);
+    check('ics: event end = due', ics.indexOf('DTEND:2026122620') !== -1);
+    check('ics: escapes text', ics.indexOf('보고서\\; 최종\\, 제출') !== -1);
+    check('ics: alarm at start', ics.indexOf('TRIGGER:PT0M') !== -1);
+    check('ics: ends with END:VCALENDAR', ics.indexOf('END:VCALENDAR') !== -1);
+
+    // 10. labels
+    eq('dLabel: D-3', E.dLabel(iso(3.5 * D), NOW), 'D-3');
+    eq('dLabel: overdue', E.dLabel(iso(-H), NOW), '마감 지남');
+    eq('formatHours: 90 minutes', E.formatHours(1.5), '1.5시간');
+    eq('formatHours: 3 days', E.formatHours(72), '3일');
+    eq('formatHours: negative minutes', E.formatHours(-0.5), '-30분');
+
+    var passed = results.filter(function (r) { return r.ok; }).length;
+    var failed = results.length - passed;
+    document.getElementById('summary').textContent = passed + ' / ' + results.length + ' passed' + (failed ? ' — ' + failed + ' FAILED' : ' — ALL PASS');
+    document.getElementById('summary').className = failed ? 'fail' : 'ok';
+    var list = document.getElementById('list');
+    results.forEach(function (r) {
+      var li = document.createElement('li');
+      li.className = r.ok ? 'ok' : 'fail';
+      li.textContent = (r.ok ? '✔ ' : '✘ ') + r.name + (r.ok ? '' : ' — ' + r.detail);
+      list.appendChild(li);
+    });
+    window.__TEST_RESULT__ = { passed: passed, failed: failed, total: results.length };
+  })();
+  </script>
+</body>
+</html>

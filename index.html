@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Study Dock — 학기 항해를 위한 마감 항구</title>
+  <meta name="description" content="마감이 몰린 학기, 무엇부터 배에 올릴지 알려주는 학생용 마감 항구. 과제·시험·팀플을 우선순위와 권장 시작 시각으로 정리합니다.">
+  <link rel="icon" href="assets/icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <a class="skip" href="#taskList">정박 목록으로 건너뛰기</a>
+  <header class="top">
+    <div class="brand">
+      <img src="assets/icon.svg" alt="" width="40" height="40">
+      <div>
+        <h1>Study Dock</h1>
+        <p class="tag">학기 항해를 위한 마감 항구</p>
+      </div>
+    </div>
+    <div class="top-right">
+      <label for="capacity">하루 가용 시간
+        <input id="capacity" type="number" min="0.5" max="16" step="0.5" value="3" inputmode="decimal"> 시간
+      </label>
+    </div>
+  </header>
+
+  <main>
+    <section class="summary" aria-label="요약">
+      <div class="card" id="sumLoad"></div>
+      <div class="card" id="sumToday"></div>
+      <div class="card" id="sumNext"></div>
+    </section>
+
+    <div id="loadAlert" class="alert" role="status" hidden></div>
+
+    <div class="layout">
+      <section class="main-col">
+        <div class="section-head">
+          <h2>정박 목록</h2>
+          <span id="count" class="count"></span>
+        </div>
+        <p id="emptyState" class="empty" hidden>
+          아직 배에 올린 화물이 없어요. 오른쪽 <b>새 화물 등록</b>에서 과제·시험·팀플을 추가하거나
+          <b>예시 데이터</b> 버튼으로 항구를 채워 보세요.
+        </p>
+        <ul id="taskList" class="task-list"></ul>
+      </section>
+
+      <aside class="side-col">
+        <section class="panel">
+          <h2 id="formTitle">새 화물 등록</h2>
+          <form id="taskForm" novalidate>
+            <label>과목 <input id="fCourse" name="course" type="text" placeholder="예: 국제무역론" maxlength="60" required></label>
+            <label>화물 이름 <input id="fTitle" name="title" type="text" placeholder="예: 중간 과제 보고서" maxlength="120" required></label>
+            <div class="row">
+              <label>유형 <select id="fType" name="type"></select></label>
+              <label>중요도 <input id="fImp" name="importance" type="number" min="1" max="5" step="1" value="3"></label>
+            </div>
+            <label>마감 일시 <input id="fDue" name="due" type="datetime-local" required></label>
+            <div class="row">
+              <label>예상 소요(시간) <input id="fEst" name="estHours" type="number" min="0.25" max="200" step="0.25" value="2" required></label>
+              <label>진행률 <output id="fProgOut">0%</output>
+                <input id="fProg" name="progress" type="range" min="0" max="100" step="5" value="0">
+              </label>
+            </div>
+            <p id="formError" class="form-error" role="alert"></p>
+            <div class="form-actions">
+              <button id="submitBtn" class="btn primary" type="submit">배에 올리기</button>
+              <button id="cancelEdit" class="btn" type="button" hidden>수정 취소</button>
+            </div>
+          </form>
+        </section>
+
+        <section class="panel tools">
+          <h2>항구 도구</h2>
+          <div class="tool-grid">
+            <button id="btnIcs" class="btn" type="button">📅 ICS 캘린더 내보내기</button>
+            <button id="btnExport" class="btn" type="button">💾 JSON 백업</button>
+            <label class="btn file">📂 백업 불러오기<input id="importFile" type="file" accept="application/json,.json"></label>
+            <button id="btnSample" class="btn" type="button">🧪 예시 데이터</button>
+            <button id="btnClear" class="btn danger" type="button">🗑 전체 비우기</button>
+          </div>
+          <p class="note">모든 데이터는 이 브라우저(localStorage)에만 저장됩니다. 계정도 서버도 필요 없어요.</p>
+        </section>
+      </aside>
+    </div>
+
+    <section class="week-section">
+      <h2>7일 항로</h2>
+      <p class="hint">마감일 기준으로 미리보기. ‘오늘 출항’은 오늘 안에 착수해야 하는 화물입니다.</p>
+      <div id="weekGrid" class="week-grid"></div>
+    </section>
+  </main>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <footer>
+    <p>Study Dock · Cosmo Hacks 2026 출품작 · <span id="year">2026</span> · 데이터는 내 브라우저에만 저장됩니다.</p>
+  </footer>
+
+  <script src="engine.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
