@@ -93,12 +93,15 @@
 
     // alert
     var alert = $('loadAlert');
-    if (load.status === 'over') {
+    if (load.overdue > 0) {
       alert.hidden = false;
       alert.className = 'alert alert-over';
-      alert.textContent = load.overdue > 0
-        ? '⚠ 마감이 지난 화물이 ' + fmtHoursShort(load.overdue) + ' 있어요. 먼저 처리하거나 마감을 조정해 보세요.'
-        : '⚠ 이번 주 예상 소요 ' + fmtHoursShort(load.load) + ' > 가용 시간 ' + fmtHoursShort(load.capacity) + '. 덜 급한 화물은 마감을 조정하거나 나눠서 배치해 보세요.';
+      alert.textContent = '⚠ 마감이 지난 화물이 ' + fmtHoursShort(load.overdue) + ' 있어요. 먼저 처리하거나 마감을 조정해 보세요.'
+        + (load.ratio > 1 ? ' 이번 주 예상 소요도 가용 시간(' + fmtHoursShort(load.capacity) + ')을 넘어요.' : '');
+    } else if (load.status === 'over') {
+      alert.hidden = false;
+      alert.className = 'alert alert-over';
+      alert.textContent = '⚠ 이번 주 예상 소요 ' + fmtHoursShort(load.load) + ' > 가용 시간 ' + fmtHoursShort(load.capacity) + '. 덜 급한 화물은 마감을 조정하거나 나눠서 배치해 보세요.';
     } else if (load.status === 'tight') {
       alert.hidden = false;
       alert.className = 'alert alert-tight';

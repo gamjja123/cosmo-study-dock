@@ -83,7 +83,9 @@
     eq('computeLoad: status ok', load.status, 'ok');
     eq('computeLoad: tight at 80%+', E.computeLoad([{ due: iso(2 * D), estHours: 17, progress: 0, done: false }], NOW, 3).status, 'tight');
     eq('computeLoad: over when > capacity', E.computeLoad([{ due: iso(2 * D), estHours: 25, progress: 0, done: false }], NOW, 3).status, 'over');
-    eq('computeLoad: overdue -> over', E.computeLoad([{ due: iso(-D), estHours: 2, progress: 0, done: false }], NOW, 3).status, 'over');
+    var overdueLoad = E.computeLoad([{ due: iso(-D), estHours: 2, progress: 0, done: false }], NOW, 3);
+    eq('computeLoad: overdue effort tracked', overdueLoad.overdue, 2);
+    eq('computeLoad: overdue flags tight status', overdueLoad.status, 'tight');
 
     // 7. suggestToday
     var today = E.suggestToday([

@@ -92,8 +92,8 @@
     var capacity = capDay * 7;
     var ratio = capacity > 0 ? load / capacity : 9;
     var status = 'ok';
-    if (overdue > 0 || ratio > 1) status = 'over';
-    else if (ratio > 0.8) status = 'tight';
+    if (ratio > 1) status = 'over';
+    else if (ratio > 0.8 || overdue > 0) status = 'tight';
     return {
       load: Math.round(load * 10) / 10,
       capacity: capacity,

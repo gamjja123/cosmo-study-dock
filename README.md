@@ -51,7 +51,7 @@ user text properly.
 - **Vanilla HTML + CSS + JavaScript** — no framework, no build step, no runtime dependencies.
 - `engine.js` is UMD-style (works in the browser and in CommonJS).
 - `app.js` renders the DOM from state and persists to `localStorage` under `studydock.v1`.
-- `tests/test.html` — a self-contained browser test runner with **49 assertions** on the engine
+- `tests/test.html` — a self-contained browser test runner with **50 assertions** on the engine
   (scoring, latest start, load thresholds, today's-cargo selection, validation, ICS escaping/dates, labels).
 
 ## Run it
@@ -64,7 +64,7 @@ open index.html
 python3 -m http.server 8080   # → http://localhost:8080/
 ```
 
-Tests: open `tests/test.html` in a browser — it prints `49 / 49 passed — ALL PASS`.
+Tests: open `tests/test.html` in a browser — it prints `50 / 50 passed — ALL PASS`.
 
 ## Try it online
 
