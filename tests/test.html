@@ -45,7 +45,8 @@
     eq('score: slack 98h -> 1.0x = 50', E.priorityScore({ due: iso(100 * H), estHours: 2, importance: 5, progress: 0 }, NOW), 50);
     eq('score: done -> 0', E.priorityScore({ due: iso(H), estHours: 2, importance: 5, progress: 100, done: true }, NOW), 0);
     eq('score: importance clamped to 5', E.priorityScore({ due: iso(100 * H), estHours: 2, importance: 9, progress: 0 }, NOW), 50);
-    eq('score: progress lowers remaining effort and raises urgency', E.priorityScore({ due: iso(3 * H), estHours: 2, importance: 5, progress: 100 }, NOW), 50);
+    eq('score: progress trims remaining effort and moves the slack band', E.priorityScore({ due: iso(30 * H), estHours: 8, importance: 5, progress: 75 }, NOW), 60);
+    eq('score: same task at 0% stays in the tighter band (75)', E.priorityScore({ due: iso(30 * H), estHours: 8, importance: 5, progress: 0 }, NOW), 75);
 
     // 3. latestStart
     var ls = E.latestStart({ due: iso(10 * H), estHours: 4, progress: 0 });
@@ -111,8 +112,8 @@
     ], NOW);
     check('ics: header', ics.indexOf('BEGIN:VCALENDAR') === 0);
     check('ics: one VEVENT', (ics.match(/BEGIN:VEVENT/g) || []).length === 1);
-    check('ics: event start = latest start', ics.indexOf('DTSTART:2026122616') !== -1);
-    check('ics: event end = due', ics.indexOf('DTEND:2026122620') !== -1);
+    check('ics: event start = latest start', ics.indexOf('DTSTART:20261226T160000') !== -1);
+    check('ics: event end = due', ics.indexOf('DTEND:20261226T200000') !== -1);
     check('ics: escapes text', ics.indexOf('보고서\\; 최종\\, 제출') !== -1);
     check('ics: alarm at start', ics.indexOf('TRIGGER:PT0M') !== -1);
     check('ics: ends with END:VCALENDAR', ics.indexOf('END:VCALENDAR') !== -1);
