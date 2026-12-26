@@ -68,8 +68,11 @@ Tests: open `tests/test.html` in a browser — it prints `50 / 50 passed — ALL
 
 ## Try it online
 
-- GitHub Pages: https://gamjja123.github.io/cosmo-study-dock/ *(if Pages is enabled)*
-- CDN preview: https://cdn.jsdelivr.net/gh/gamjja123/cosmo-study-dock@main/index.html
+- GitHub Pages: https://gamjja123.github.io/cosmo-study-dock/ *(enabled by the repo owner)*
+- Instant static preview (no build): https://raw.githack.com/gamjja123/cosmo-study-dock/main/index.html
+- Tests: https://raw.githack.com/gamjja123/cosmo-study-dock/main/tests/test.html
+
+Screenshots are in [`docs/screenshots/`](docs/screenshots) (dock view, 7-day timeline, 50/50 engine tests).
 
 ## Project structure
 
