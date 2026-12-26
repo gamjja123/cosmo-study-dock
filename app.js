@@ -130,7 +130,7 @@
       li.innerHTML =
         '<div class="task-head">' +
           '<span class="badge type">' + escapeHtml(t.type || '기타') + '</span>' +
-          '<span class="badge due">' + E.dLabel(t.due, now) + '</span>' +
+          '<span class="badge due">' + (t.done ? '완료' : E.dLabel(t.due, now)) + '</span>' +
           (isPicked && !t.done ? '<span class="badge picked">오늘 출항</span>' : '') +
           '<span class="badge score" title="우선순위 점수">우선순위 ' + score + '</span>' +
         '</div>' +
